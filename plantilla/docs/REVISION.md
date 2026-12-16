@@ -35,7 +35,8 @@ Cada punto se marca **✔ cumple**, **✘ no cumple (bloqueante)**, **⚠ observ
 ### A. Alcance y forma
 - [ ] La rama hace lo que dice su tarea y nada más: sin cambios ajenos ni reformateos en masa.
 - [ ] Commits pequeños, con mensaje claro en español y el trailer `Asistente: …` bien puesto.
-- [ ] Sin ficheros sobrantes (entornos virtuales, cachés, compilados, ficheros del IDE).
+- [ ] Sin ficheros sobrantes: entornos virtuales, cachés, compilados, ficheros del IDE (`.idea/`,
+  `.vscode/`…) ni prompts o notas sueltas. Si los hay, es ✘: ensucian la rama principal al fusionar.
 
 ### B. Verificación (Art. 1)
 - [ ] `scripts/verificar.sh` termina en «VERIFICACIÓN OK» **en la rama** (el revisor lo ejecuta).

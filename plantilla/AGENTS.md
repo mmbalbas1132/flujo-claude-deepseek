@@ -21,12 +21,16 @@ La rama principal es `{{RAMA_PRINCIPAL}}`.
 ## Al terminar
 
 1. Ejecuta `scripts/verificar.sh` y no des nada por terminado si no acaba en «VERIFICACIÓN OK».
-2. Reescribe `ESTADO_AGENTES.md` sin cambiar los títulos: qué has hecho, qué has decidido y qué le
+2. Revisa `git status` y añade **solo los ficheros de la tarea** (`git add <ficheros>`, nunca
+   `git add -A` a ciegas). No se versionan ficheros del IDE (`.idea/`, `.vscode/`…), ni prompts,
+   notas o pruebas sueltas que no formen parte del proyecto: si aparecen, déjalos fuera o
+   añádelos a `.gitignore`.
+3. Reescribe `ESTADO_AGENTES.md` sin cambiar los títulos: qué has hecho, qué has decidido y qué le
    toca al siguiente. Breve; el detalle va en el §8 de `CONSTITUTION.md` o en el informe.
-3. Inclúyelo **en el mismo commit que el trabajo** (o que el informe de revisión), con el trailer
+4. Inclúyelo **en el mismo commit que el trabajo** (o que el informe de revisión), con el trailer
    `Asistente: Claude` o `Asistente: DeepSeek` en la última línea, **separado del cuerpo por una
    línea en blanco** (si no, git no lo reconoce como trailer).
-4. Haz `git push` de tu rama y ejecuta `scripts/traspaso.sh liberar <agente>`.
+5. Haz `git push` de tu rama y ejecuta `scripts/traspaso.sh liberar <agente>`.
 
 ## Revisiones sin bucles (Art. 6)
 

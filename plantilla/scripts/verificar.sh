@@ -44,7 +44,7 @@ detectar() {
 [[ ${#PASOS[@]} -gt 0 ]] || detectar
 
 n=0
-total=$(( ${#PASOS[@]} + 2 ))
+total=$(( ${#PASOS[@]} + 3 ))
 paso() {
     n=$((n + 1))
     printf '\n[%d/%d] %s\n' "$n" "$total" "$1"
@@ -69,6 +69,14 @@ if [[ -n "$versionados" ]]; then
     fallo "hay ficheros .env versionados"
 fi
 echo "Ningún .env versionado."
+
+paso "sin ficheros del IDE ni del sistema versionados"
+sobrantes="$(git ls-files | grep -E '(^|/)(\.idea|\.vscode|\.fleet)/|\.code-workspace$|(^|/)(\.DS_Store|Thumbs\.db)$|:Zone\.Identifier$' || true)"
+if [[ -n "$sobrantes" ]]; then
+    echo "$sobrantes"
+    fallo "hay ficheros del IDE o del sistema versionados (git rm -r --cached <ruta>)"
+fi
+echo "Ninguno."
 
 paso "traspaso intacto (Art. 5.8)"
 for titulo in "Última actualización" "Pendiente para el siguiente agente" "Revisión pendiente"; do

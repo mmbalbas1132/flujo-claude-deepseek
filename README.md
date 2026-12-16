@@ -1,4 +1,4 @@
-# Kit «flujo Claude–DeepSeek» 1.0
+# Kit «flujo Claude–DeepSeek» 1.0.1
 
 Lleva a cualquier proyecto la forma de trabajar del curso de agentes de IA: **DeepSeek implementa,
 Claude revisa, tú fusionas**, y los dos asistentes se pasan el contexto por git, sin que copies y
@@ -35,7 +35,7 @@ En la terminal de WSL:
 
 ```bash
 # Una sola vez: descomprime el kit donde quieras tenerlo
-unzip /mnt/c/Users/<tu-usuario>/Downloads/flujo-claude-deepseek-1.0.zip -d ~/kits
+unzip /mnt/c/Users/<tu-usuario>/Downloads/flujo-claude-deepseek-1.0.1.zip -d ~/kits
 
 # En el proyecto (nuevo o existente)
 cd ~/proyectos/mi-proyecto
@@ -108,11 +108,15 @@ Cuando el informe dice **APTO**, Claude te da los comandos. Son siempre estos, d
 
 ```bash
 git fetch origin
-git switch main && git pull --ff-only
+git switch main && git status --short   # tiene que salir vacío; si no, ver abajo
+git pull --ff-only
 git merge --no-ff origin/deepseek/<tarea> -m "Fusiona deepseek/<tarea>: <resumen>"
 git push origin main
 ```
 
+- **`main` limpio antes de fusionar.** Si `git status` muestra ficheros sin confirmar (típico:
+  `.idea/` de PyCharm o un prompt de prueba), la fusión choca con ellos. Si no los necesitas,
+  muévelos fuera; si son del IDE, ya están en `.gitignore` desde la versión 1.0.1 del kit.
 - El hook ejecuta `scripts/verificar.sh` antes de confirmar la fusión: si falla, no se fusiona.
 - **Si hay conflictos**, el hook no se ejecuta al resolverlos. En `ESTADO_AGENTES.md` quédate con
   la versión más reciente; en el §8 de la constitución, conserva las dos entradas. Después:
@@ -129,6 +133,9 @@ una rama `claude/instalar-flujo`, rellena lo que pueda deducir del repositorio, 
 verificación, abre un PR para que lo fusiones y te da los dos prompts.
 
 ## 5. Mantenimiento
+
+- **Historial del kit:** 1.0.1 añade al `.gitignore` los ficheros del IDE y del sistema (`.idea/`,
+  `.vscode/`, `Zone.Identifier`…) y pide a los asistentes no versionar prompts ni notas sueltas.
 
 - **Actualizar el kit en un proyecto:** vuelve a ejecutar `instalar.sh` en una terminal. Lo que ya
   está igual no se toca; para cada fichero que cambie te pregunta.

@@ -23,7 +23,7 @@ set -euo pipefail
 
 KIT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PLANTILLA="$KIT/plantilla"
-VERSION="1.0"
+VERSION="1.0.1"
 
 # Ficheros que se crean solo si faltan: a partir de ahí los edita el proyecto.
 DEL_PROYECTO=(
@@ -222,7 +222,7 @@ instalar_gitignore() {
         {
             if [[ -s .gitignore && -n "$(tail -c1 .gitignore)" ]]; then echo; fi
             if [[ -s .gitignore ]]; then echo; fi
-            echo "# Flujo Claude–DeepSeek: resumen local del traspaso y secretos (Art. 2)"
+            echo "# Flujo Claude–DeepSeek: traspaso local, secretos (Art. 2), copias del instalador y ficheros del IDE/sistema"
             printf '%s\n' "${faltan[@]}"
         } >> .gitignore
     fi

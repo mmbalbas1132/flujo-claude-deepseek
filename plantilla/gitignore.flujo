@@ -1,7 +1,16 @@
-# Flujo Claude–DeepSeek: resumen local del traspaso y secretos (Art. 2)
+# Flujo Claude–DeepSeek: traspaso local, secretos (Art. 2), copias del instalador y ficheros del IDE/sistema
 .traspaso/
 .env
 .env.*
 !.env.example
 *.flujo-nuevo
 *.antes-flujo
+.idea/
+.vscode/
+*.code-workspace
+.fleet/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+*:Zone.Identifier

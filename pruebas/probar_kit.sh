@@ -43,6 +43,12 @@ contiene "$(cat "$TMP/v.log")" "no hay pruebas configuradas" "avisa si no hay pr
 git -C "$R" add -A && git -C "$R" commit -qm "Instala el flujo" && bien "primer commit en main antes de los hooks"
 (cd "$R" && scripts/instalar_hooks.sh > /dev/null) && bien "instalar_hooks.sh"
 
+mkdir -p "$R/.idea" && echo x > "$R/.idea/workspace.xml"
+[[ -z "$(git -C "$R" status --porcelain -- .idea)" ]] && bien ".idea/ queda ignorado" || mal ".idea/ aparece en git status"
+git -C "$R" switch -qc claude/ide && git -C "$R" add -f .idea/workspace.xml && git -C "$R" commit -qm $'IDE\n\nAsistente: Claude'
+(cd "$R" && scripts/verificar.sh > /dev/null 2>&1) && mal "verificar.sh acepta .idea/ versionado" || bien "verificar.sh rechaza .idea/ versionado"
+git -C "$R" switch -q main && git -C "$R" branch -qD claude/ide
+
 echo "4. Hooks"
 echo x > "$R/x.txt"; git -C "$R" add x.txt
 git -C "$R" commit -qm "directo en main" 2> "$TMP/e.log" && mal "permite commits en main" || bien "deniega commits sueltos en main"
@@ -97,6 +103,7 @@ salida="$("$KIT/instalar.sh" --conflictos saltar "$R2")"
 [[ "$(cat AGENTS.md)" == "Mi protocolo" && "$(cat CLAUDE.md)" == "Mis reglas" ]] && bien "saltar: no toca AGENTS.md ni CLAUDE.md" || mal "saltar sobrescribe"
 [[ "$(cat CONSTITUTION.md)" == "# Mi constitución" ]] && bien "la constitución propia no se toca" || mal "pisa la constitución"
 grep -qx '.traspaso/' .gitignore && grep -qx 'node_modules/' .gitignore && bien ".gitignore: añade sin quitar" || mal ".gitignore mal"
+grep -qx '.idea/' .gitignore && grep -qx '.vscode/' .gitignore && bien ".gitignore: ignora .idea/ y .vscode/" || mal "falta .idea/ o .vscode/"
 "$KIT/instalar.sh" --conflictos nuevo "$R2" > /dev/null
 [[ -f AGENTS.md.flujo-nuevo && "$(cat AGENTS.md)" == "Mi protocolo" ]] && bien "nuevo: guarda AGENTS.md.flujo-nuevo" || mal "nuevo falla"
 "$KIT/instalar.sh" --conflictos sobrescribir "$R2" > /dev/null

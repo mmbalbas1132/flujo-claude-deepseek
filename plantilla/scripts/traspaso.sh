@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Traspaso de contexto entre los asistentes del proyecto (Art. 5 de CONSTITUTION.md).
-# Kit «flujo Claude–DeepSeek», versión 1.0.
+# Kit «flujo Claude–DeepSeek», versión 1.0.1.
 #
 #   scripts/traspaso.sh                              # igual que «estado»
 #   scripts/traspaso.sh estado                       # resumen para quien empieza
