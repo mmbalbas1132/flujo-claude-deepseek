@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Hook de git: nadie hace commits sueltos en la rama principal (Art. 5.1).
+#
+# Se permiten los commits que cierran una fusión con conflictos (existe MERGE_HEAD).
+# El autor puede saltárselo a propósito con FLUJO_PERMITIR_PRINCIPAL=1 git commit …
+
+set -euo pipefail
+[[ "${FLUJO_PERMITIR_PRINCIPAL:-0}" == 1 ]] && exit 0
+
+rama="$(git branch --show-current)"
+principal="$(git symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null || true)"
+principal="${principal#origin/}"
+case "$principal" in claude/* | deepseek/*) principal="" ;; esac
+if [[ -z "$principal" ]]; then
+    principal=main
+    if git show-ref --verify --quiet refs/heads/master && ! git show-ref --verify --quiet refs/heads/main; then
+        principal=master
+    fi
+fi
+
+if [[ "$rama" == "$principal" && ! -f "$(git rev-parse --git-dir)/MERGE_HEAD" ]]; then
+    echo "Commit denegado: en «$principal» no se trabaja directamente (Art. 5.1)." >&2
+    echo "Crea una rama: git switch -c claude/<tarea> (o deepseek/<tarea>)." >&2
+    echo "Si eres el autor y lo quieres a propósito: FLUJO_PERMITIR_PRINCIPAL=1 git commit …" >&2
+    exit 1
+fi

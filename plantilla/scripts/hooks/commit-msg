@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Hook de git: avisa (sin bloquear) si un commit de una rama de asistente no lleva el trailer
+# «Asistente: Claude|DeepSeek» reconocible por git (Art. 5.7). El fallo típico es pegarlo al
+# cuerpo sin una línea en blanco delante.
+
+set -uo pipefail
+rama="$(git branch --show-current 2>/dev/null || true)"
+case "$rama" in
+    claude/* | deepseek/*) ;;
+    *) exit 0 ;;
+esac
+trailers="$(git interpret-trailers --parse < "$1")"
+if ! grep -qiE '^Asistente: *(Claude|DeepSeek) *$' <<< "$trailers"; then
+    echo "aviso: el commit no lleva el trailer «Asistente: Claude|DeepSeek» reconocible por git." >&2
+    echo "Ponlo en la última línea, separado del cuerpo por una línea en blanco (Art. 5.7)." >&2
+fi
+exit 0

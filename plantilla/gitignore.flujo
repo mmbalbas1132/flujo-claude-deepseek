@@ -1,0 +1,7 @@
+# Flujo Claude–DeepSeek: resumen local del traspaso y secretos (Art. 2)
+.traspaso/
+.env
+.env.*
+!.env.example
+*.flujo-nuevo
+*.antes-flujo

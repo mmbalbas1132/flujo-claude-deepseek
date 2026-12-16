@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Hook de git: bloquea la fusión si scripts/verificar.sh no está en verde (Art. 1).
+#
+# pre-merge-commit se ejecuta con el resultado de la fusión ya aplicado y, si sale con un código
+# distinto de 0, la fusión no se confirma. Si la fusión tiene conflictos, este hook NO se ejecuta
+# al resolverlos: ejecuta scripts/verificar.sh a mano antes del git commit final.
+
+set -euo pipefail
+exec "$(git rev-parse --show-toplevel)/scripts/verificar.sh"
