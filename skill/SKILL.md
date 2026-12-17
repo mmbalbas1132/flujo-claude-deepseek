@@ -58,4 +58,14 @@ Responde en pocas líneas:
 - No sobrescribas ningún fichero del usuario sin preguntar; no toques `.env`.
 - No hagas commits en la rama principal, ni fusiones, ni `push --force`.
 - Si el repositorio ya tiene el flujo (existe `scripts/traspaso.sh`), ejecuta el instalador con
-  `--simular` y ofrece solo actualizar lo que cambie.
+  `--simular` y ofrece solo actualizar lo que cambie. La versión instalada está en la cabecera de
+  `scripts/traspaso.sh`.
+
+## Versiones del kit
+
+- **1.0.2:** `scripts/traspaso.sh estado` busca el traspaso también en las ramas de `origin`, no solo
+  en las locales. Hace falta cuando cada asistente trabaja en su propio clon (por ejemplo, los dos
+  desde la web): antes, «revisa» podía contestar que no había nada pendiente con la rama ya subida.
+  El script no se conecta a la red, así que `git fetch` va siempre antes. Para actualizar desde la
+  1.0.1, cambia `scripts/traspaso.sh`, `AGENTS.md` y `docs/TRASPASO.md`.
+- **1.0.1:** ficheros del IDE y del sistema fuera de git.

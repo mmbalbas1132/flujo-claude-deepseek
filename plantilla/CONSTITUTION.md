@@ -158,7 +158,7 @@ git switch {{RAMA_PRINCIPAL}} && git merge --no-ff origin/<rama> && git push ori
 > Lo más reciente, arriba.
 
 ### {{FECHA}} · Instalación del flujo Claude–DeepSeek (v1.0)
-- **Autor:** autor, con el kit `flujo-claude-deepseek` 1.0.1.
+- **Autor:** autor, con el kit `flujo-claude-deepseek` 1.0.2.
 - **Qué:** constitución, protocolo de asistentes, revisión cruzada con límite de vueltas, traspaso
   por el repositorio y hooks de git.
 - **Pendiente:** rellenar el §1 y los pasos de `scripts/verificar.sh`.

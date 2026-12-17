@@ -37,8 +37,9 @@ que siguen está en [`AGENTS.md`](../AGENTS.md); aquí se explica cómo funciona
   es el turno: el autor no encarga nada al segundo hasta que el primero ha hecho push.
 - Solo hay un bloqueo por asistente. Si una sesión se cierra sin liberar, el autor puede ejecutar
   `scripts/traspaso.sh liberar <agente>`.
-- El traspaso se busca en las ramas **locales**: lo que solo esté en GitHub necesita antes un
-  `git fetch` y su rama local.
+- El traspaso se busca en las ramas locales y en las de `origin`, pero el script no se conecta a la
+  red: lo que el otro asistente acabe de subir a GitHub solo se ve después de un `git fetch`. No hace
+  falta crear antes la rama local.
 - Si dos ramas cambian `ESTADO_AGENTES.md`, la segunda fusión da conflicto. Se conserva la versión
   más reciente y se quitan las tareas ya hechas. Con conflictos, el hook de verificación no se
   ejecuta: lanza `scripts/verificar.sh` a mano antes del `git commit`.

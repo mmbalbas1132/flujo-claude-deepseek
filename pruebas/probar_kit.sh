@@ -92,7 +92,24 @@ git switch -q main
 git merge -q --no-edit claude/rompe > /dev/null 2>&1 && mal "fusiona con la verificación en rojo" || bien "bloquea la fusión si verificar.sh falla"
 git merge --abort 2>/dev/null || true
 
-echo "8. Repositorio con ficheros propios"
+echo "8. Traspaso entre dos clones (la rama solo está en origin)"
+git clone -q --bare "$R" "$TMP/origen.git"
+git clone -q "$TMP/origen.git" "$TMP/clon-deepseek"
+git clone -q "$TMP/origen.git" "$TMP/clon-claude"
+cd "$TMP/clon-deepseek"
+git switch -qc deepseek/remota
+sed -i 's/^## Pendiente para el siguiente agente$/&\n\n- **Claude:** revisar la rama remota./' ESTADO_AGENTES.md
+GIT_COMMITTER_DATE="$(date -d '+1 minute' '+%s %z')" git commit -qam $'Tarea remota\n\nAsistente: DeepSeek'
+git push -q origin deepseek/remota 2> /dev/null
+cd "$TMP/clon-claude"
+git fetch -q
+salida="$(scripts/traspaso.sh estado)"
+contiene "$salida" "revisar la rama remota" "tras git fetch, estado lee el traspaso de origin"
+contiene "$salida" 'origin/deepseek/remota' "estado dice en qué rama está"
+git switch -q deepseek/remota 2> /dev/null && bien "git switch abre la rama remota" || mal "no se puede abrir la rama remota"
+contiene "$(scripts/traspaso.sh estado)" "Origen: la rama actual" "una vez abierta, es la rama actual"
+
+echo "9. Repositorio con ficheros propios"
 R2="$(nuevo_repo propio)"
 cd "$R2"
 printf 'Mis reglas\n' > CLAUDE.md
@@ -111,8 +128,14 @@ grep -qx '.idea/' .gitignore && grep -qx '.vscode/' .gitignore && bien ".gitigno
 [[ "$(head -1 CLAUDE.md)" == "@AGENTS.md" ]] && grep -qx 'Mis reglas' CLAUDE.md && bien "CLAUDE.md propio: añade @AGENTS.md y conserva el resto" || mal "CLAUDE.md mal"
 "$KIT/instalar.sh" --simular "$R2" > /dev/null && bien "--simular no falla"
 
-echo "9. Errores de uso"
+echo "10. Errores de uso"
 "$KIT/instalar.sh" "$TMP" > /dev/null 2>&1 && mal "acepta una carpeta sin git" || bien "rechaza una carpeta sin git"
 "$KIT/instalar.sh" --conflictos raro "$R2" > /dev/null 2>&1 && mal "acepta un modo raro" || bien "rechaza un modo no válido"
+
+echo "11. Prompts"
+for p in "$KIT"/prompts/*.md; do
+    (( $(grep -c '^```' "$p") % 2 == 0 )) || mal "bloque de código sin cerrar en ${p##*/}"
+done
+bien "los bloques de código se cierran"
 
 printf '\nKIT OK (%d comprobaciones)\n' "$ok"

@@ -1,4 +1,4 @@
-# Kit «flujo Claude–DeepSeek» 1.0.1
+# Kit «flujo Claude–DeepSeek» 1.0.2
 
 Lleva a cualquier proyecto la forma de trabajar del curso de agentes de IA: **DeepSeek implementa,
 Claude revisa, tú fusionas**, y los dos asistentes se pasan el contexto por git, sin que copies y
@@ -35,7 +35,7 @@ En la terminal de WSL:
 
 ```bash
 # Una sola vez: descomprime el kit donde quieras tenerlo
-unzip /mnt/c/Users/<tu-usuario>/Downloads/flujo-claude-deepseek-1.0.1.zip -d ~/kits
+unzip /mnt/c/Users/<tu-usuario>/Downloads/flujo-claude-deepseek-1.0.2.zip -d ~/kits
 
 # En el proyecto (nuevo o existente)
 cd ~/proyectos/mi-proyecto
@@ -134,11 +134,16 @@ verificación, abre un PR para que lo fusiones y te da los dos prompts.
 
 ## 5. Mantenimiento
 
-- **Historial del kit:** 1.0.1 añade al `.gitignore` los ficheros del IDE y del sistema (`.idea/`,
-  `.vscode/`, `Zone.Identifier`…) y pide a los asistentes no versionar prompts ni notas sueltas.
+- **Historial del kit:**
+  - **1.0.2:** `traspaso.sh estado` también busca el traspaso en las ramas de `origin`. Antes, si cada
+    asistente trabajaba en su propio clon, «revisa» podía no ver una rama recién subida y contestar
+    que no había nada pendiente. Además, `prompts/arranque_deepseek.md` cierra su bloque de código.
+  - **1.0.1:** añade al `.gitignore` los ficheros del IDE y del sistema (`.idea/`, `.vscode/`,
+    `Zone.Identifier`…) y pide a los asistentes no versionar prompts ni notas sueltas.
 
 - **Actualizar el kit en un proyecto:** vuelve a ejecutar `instalar.sh` en una terminal. Lo que ya
-  está igual no se toca; para cada fichero que cambie te pregunta.
+  está igual no se toca; para cada fichero que cambie te pregunta. De la 1.0.1 a la 1.0.2 cambian
+  `scripts/traspaso.sh`, `AGENTS.md` y `docs/TRASPASO.md`.
 - **Comprobar el kit:** `pruebas/probar_kit.sh` debe acabar en «KIT OK».
 - **Un bloqueo abandonado** (una sesión que se cerró sin liberar): `scripts/traspaso.sh quien` y,
   si estás seguro, `scripts/traspaso.sh liberar <agente>`. Los asistentes no liberan el del otro.
