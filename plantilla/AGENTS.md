@@ -9,8 +9,9 @@ La rama principal es `{{RAMA_PRINCIPAL}}`.
 
 ## Al empezar
 
-1. Ejecuta `scripts/traspaso.sh estado` y lee «Pendiente para el siguiente agente». Si el traspaso
-   más reciente está en otra rama, el resumen lo dice y da la orden para leerlo entero.
+1. Haz `git fetch`, ejecuta `scripts/traspaso.sh estado` y lee «Pendiente para el siguiente
+   agente». Si el traspaso más reciente está en otra rama, local o de `origin`, el resumen lo dice
+   y da la orden para leerlo entero.
 2. Comprueba la rama y crea la tuya desde `{{RAMA_PRINCIPAL}}` si hace falta (Art. 5). Si vas a
    revisar, la rama es la del otro asistente.
 3. Ejecuta `scripts/traspaso.sh bloquear <agente> <rama>` **antes de modificar nada**.
@@ -56,8 +57,9 @@ La rama principal es `{{RAMA_PRINCIPAL}}`.
 
 Cuando el autor escriba solo «sigue» o solo «revisa», el asistente que lo recibe:
 
-1. Hace `git fetch` y `git pull` de la rama actual (o de la que indique el traspaso).
-2. Ejecuta `scripts/traspaso.sh estado` y lee `ESTADO_AGENTES.md`.
+1. Hace `git fetch` y `git pull` de la rama actual.
+2. Ejecuta `scripts/traspaso.sh estado` y lee `ESTADO_AGENTES.md`. Si el traspaso más reciente está
+   en otra rama, la abre con `git switch <rama>` (sin `origin/`) y `git pull --ff-only`.
 3. Lee el último informe de `docs/revisiones/` que le afecte.
 4. Hace lo que esté pendiente **para él** en «Pendiente para el siguiente agente»: si es una
    revisión, revisa (con `docs/REVISION.md`); si son cambios pedidos, corrige en su rama; si es una

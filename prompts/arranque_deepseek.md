@@ -18,3 +18,4 @@ Tu <agente> es «deepseek» y tus ramas empiezan por «deepseek/».
    ESTADO_AGENTES.md pidiendo la revisión a Claude, push de tu rama y respuesta en 5 líneas.
 
 Ahora dime en una línea qué hay pendiente para ti según el traspaso.
+```

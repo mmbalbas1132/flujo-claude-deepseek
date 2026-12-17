@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Traspaso de contexto entre los asistentes del proyecto (Art. 5 de CONSTITUTION.md).
-# Kit «flujo Claude–DeepSeek», versión 1.0.1.
+# Kit «flujo Claude–DeepSeek», versión 1.0.2.
 #
 #   scripts/traspaso.sh                              # igual que «estado»
 #   scripts/traspaso.sh estado                       # resumen para quien empieza
@@ -138,16 +138,17 @@ seccion() {
 }
 
 # El traspaso más reciente puede estar confirmado en la rama del otro asistente:
-# se busca en todas las ramas locales, no solo en la actual.
+# se busca en todas las ramas locales y en las de origin, no solo en la actual. Las de
+# origin se ven según el último «git fetch»: este script no se conecta a la red.
 traspaso() {
     local ultimo="" commit ref texto origen
     if [[ -n "$(git status --porcelain -- "$FICHERO")" && -f "$FICHERO" ]]; then
         texto="$(< "$FICHERO")"
         origen="esta carpeta, con cambios sin confirmar"
     else
-        ultimo="$(git log -1 --source --format='%H%x09%S' HEAD --branches -- "$FICHERO" 2>/dev/null || true)"
+        ultimo="$(git log -1 --source --format='%H%x09%S' HEAD --branches --remotes=origin -- "$FICHERO" 2>/dev/null || true)"
         if [[ -z "$ultimo" ]]; then
-            echo "(no hay $FICHERO en ninguna rama local)"
+            echo "(no hay $FICHERO en ninguna rama local ni de origin)"
             return
         fi
         IFS=$'\t' read -r commit ref <<< "$ultimo"
