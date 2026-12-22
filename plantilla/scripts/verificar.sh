@@ -70,11 +70,12 @@ if [[ -n "$versionados" ]]; then
 fi
 echo "Ningún .env versionado."
 
-paso "sin ficheros del IDE ni del sistema versionados"
-sobrantes="$(git ls-files | grep -E '(^|/)(\.idea|\.vscode|\.fleet)/|\.code-workspace$|(^|/)(\.DS_Store|Thumbs\.db)$|:Zone\.Identifier$' || true)"
+paso "sin basura versionada (IDE, sistema, copias, cachés, ignorados)"
+patron='(^|/)(\.idea|\.vscode|\.fleet|__pycache__|\.pytest_cache|\.ruff_cache|node_modules|\.venv)/|\.code-workspace$|(^|/)(\.DS_Store|Thumbs\.db)$|:Zone\.Identifier$|\.(antes-flujo|flujo-nuevo|orig|rej|bak|swp|pyc|pyo)$'
+sobrantes="$({ git ls-files -ci --exclude-standard; git ls-files | grep -E "$patron" || true; } | sort -u)"
 if [[ -n "$sobrantes" ]]; then
     echo "$sobrantes"
-    fallo "hay ficheros del IDE o del sistema versionados (git rm -r --cached <ruta>)"
+    fallo "hay basura versionada (git rm --cached <ruta>, o quítala de .gitignore si es a propósito)"
 fi
 echo "Ninguno."
 

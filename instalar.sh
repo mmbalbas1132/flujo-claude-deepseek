@@ -23,7 +23,7 @@ set -euo pipefail
 
 KIT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PLANTILLA="$KIT/plantilla"
-VERSION="1.0.2"
+VERSION="1.1.0"
 
 # Ficheros que se crean solo si faltan: a partir de ahí los edita el proyecto.
 DEL_PROYECTO=(

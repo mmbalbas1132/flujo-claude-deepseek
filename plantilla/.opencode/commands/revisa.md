@@ -1,5 +1,5 @@
 ---
-description: Lee el traspaso y haz lo pendiente para DeepSeek
+description: Lee el traspaso y haz lo pendiente para DeepSeek (normalmente, revisar)
 ---
 
-Sigue la sección «Palabras clave: sigue y revisa» de `AGENTS.md`. Tu `<agente>` es `deepseek`.
+Haz «revisa» como dice la sección «Palabras clave» de `AGENTS.md`. Tu `<agente>` es `deepseek`.

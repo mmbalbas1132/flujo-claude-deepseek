@@ -1,150 +1,135 @@
-# Kit «flujo Claude–DeepSeek» 1.0.2
+# Kit «flujo Claude–DeepSeek» 1.1.0
 
-Lleva a cualquier proyecto la forma de trabajar del curso de agentes de IA: **DeepSeek implementa,
-Claude revisa, tú fusionas**, y los dos asistentes se pasan el contexto por git, sin que copies y
-pegues nada. Las revisiones tienen final: como máximo tres vueltas y después decides tú.
+Lleva a cualquier proyecto una forma de trabajar fija: **DeepSeek implementa, Claude revisa, tú
+fusionas**. Los dos asistentes se pasan el contexto por git, sin que copies y pegues nada. Las
+revisiones tienen final, y el repositorio no acumula basura.
+
+Tres palabras bastan en el día a día: **«sigue»** a DeepSeek, **«revisa»** a Claude y, de vez en
+cuando, **«limpia»** a DeepSeek.
 
 ## Qué hay dentro
 
 | Ruta | Para qué |
 |---|---|
 | `instalar.sh` | Copia el flujo a un repositorio. Idempotente; no sobrescribe sin preguntar |
-| `plantilla/` | Lo que se instala (ver la tabla siguiente) |
-| `prompts/` | Textos para pegar: instrucciones del proyecto de Claude, primer mensaje a DeepSeek y plantilla de encargo |
+| `plantilla/` | Lo que se instala (tabla siguiente) |
+| `prompts/` | Textos para pegar: arranque, encargo de una tarea y análisis de un proyecto existente |
 | `skill/SKILL.md` | Skill de Claude para que «monta el flujo Claude–DeepSeek» lo haga todo |
 | `pruebas/probar_kit.sh` | Prueba el kit de punta a punta en repositorios temporales |
 
-Lo que acaba en tu repositorio:
-
-| Fichero | Qué es | ¿Lo editas? |
+| En tu repositorio | Qué es | ¿Lo editas? |
 |---|---|---|
-| `CONSTITUTION.md` | Reglas (Art. 1–7 del flujo + los tuyos desde el 8) y registro de cambios (§8) | Sí: §1 y tus artículos |
-| `AGENTS.md`, `CLAUDE.md` | Protocolo que leen los asistentes, con «sigue» y «revisa» | No hace falta |
+| `CONSTITUTION.md` | Qué es el proyecto y las reglas (Art. 1–7 del flujo; los tuyos, desde el 8) | Sí: §1 y tus artículos |
+| `AGENTS.md`, `CLAUDE.md` | Protocolo de los asistentes y palabras clave | No hace falta |
 | `ESTADO_AGENTES.md` | El traspaso: lo reescribe cada asistente al terminar | Lo escriben ellos |
-| `docs/REVISION.md` | Lista de comprobación, qué bloquea y plantilla del informe | Sí: apartado G |
-| `docs/revisiones/` | Un informe por rama revisada | Lo escriben ellos |
-| `docs/TRASPASO.md` | Cómo funciona el traspaso | No |
-| `scripts/verificar.sh` | Todas las comprobaciones; tiene que acabar en «VERIFICACIÓN OK» | Sí: `PASOS` |
-| `scripts/traspaso.sh` | Estado, bloqueos de rama y contador de vueltas de revisión | No |
-| `scripts/hooks/` | Verificación antes de fusionar, nada de commits sueltos en `main`, aviso de trailer | No |
-| `.claude/`, `.opencode/` | Hooks y comandos `/sigue` y `/revisa` para Claude Code y OpenCode | No |
+| `docs/REVISION.md` | Cómo se revisa, qué bloquea y plantilla del informe | Sí: punto G |
+| `scripts/verificar.sh` | Todas las comprobaciones; acaba en «VERIFICACIÓN OK» | Sí: `PASOS` |
+| `scripts/traspaso.sh` | Estado, bloqueos, vueltas y preparación de la revisión | No |
+| `scripts/limpiar.sh` | Qué sobra: ramas fusionadas, basura y candidatos a borrar | No |
+| `scripts/hooks/`, `.claude/`, `.opencode/` | Hooks de git y comandos `/sigue`, `/revisa` y `/limpia` | No |
 
-## 1. Arrancar un proyecto (una vez, 10 minutos)
-
-En la terminal de WSL:
+## 1. Arrancar un proyecto (una vez)
 
 ```bash
-# Una sola vez: descomprime el kit donde quieras tenerlo
-unzip /mnt/c/Users/<tu-usuario>/Downloads/flujo-claude-deepseek-1.0.2.zip -d ~/kits
-
-# En el proyecto (nuevo o existente)
 cd ~/proyectos/mi-proyecto
 git init -b main                     # solo si aún no es un repositorio
-~/kits/flujo-claude-deepseek/instalar.sh --nombre "Mi proyecto" .
+~/proyectos/flujo-claude-deepseek/instalar.sh --nombre "Mi proyecto" .
 ```
 
-Después:
+1. Rellena el §1 de `CONSTITUTION.md` y añade tus reglas como Art. 8 y siguientes.
+2. Pon tus pruebas en `PASOS`, al principio de `scripts/verificar.sh`, y ejecútalo.
+3. `git add -A && git commit -m "Instala el flujo Claude–DeepSeek"`
+4. `scripts/instalar_hooks.sh` (una vez en cada copia del repositorio) y `git push`.
+5. Pega a DeepSeek `prompts/arranque_deepseek.md`. Claude Code lee `CLAUDE.md` solo; si usas Claude en
+   la web, pega `prompts/instrucciones_proyecto_claude.md` en las instrucciones del proyecto.
 
-1. **Rellena el §1 de `CONSTITUTION.md`**: qué es el proyecto y qué no se hace. Si tienes reglas
-   propias (estilo, dependencias, idioma de la interfaz…), añádelas como Art. 8 y siguientes, y su
-   comprobación en el apartado G de `docs/REVISION.md`.
-2. **Pon tus pruebas en `PASOS`** al principio de `scripts/verificar.sh` (si lo dejas vacío,
-   detecta pytest, `npm test`, cargo, go, maven y gradle). Ejecútalo: tiene que acabar en
-   «VERIFICACIÓN OK».
-3. **Primer commit** (en `main`, porque lo haces tú):
-   `git add -A && git commit -m "Instala el flujo Claude–DeepSeek"`
-4. **Hooks:** `scripts/instalar_hooks.sh` (una vez en cada copia del repositorio).
-5. **Súbelo a GitHub** como repositorio privado y haz `git push -u origin main`.
-6. **Claude:** añade el repositorio al proyecto de Claude y pega en sus instrucciones el texto de
-   `prompts/instrucciones_proyecto_claude.md`.
-7. **DeepSeek:** en Harness web (u OpenCode), pega la primera vez `prompts/arranque_deepseek.md`.
+Si ya había ficheros con esos nombres, el instalador pregunta qué hacer con cada uno. La
+constitución, el estado y `verificar.sh` nunca se pisan. `--simular` enseña lo que haría.
 
-Si el repositorio ya tenía `AGENTS.md`, `CLAUDE.md` u otro fichero del flujo, el instalador te
-pregunta qué hacer con cada uno (dejar el tuyo, sustituirlo guardando copia `.antes-flujo`, o
-guardar el del kit como `.flujo-nuevo` para comparar). Un `CLAUDE.md` propio se conserva: solo se
-le añade `@AGENTS.md` en la primera línea. La constitución, el estado y `verificar.sh` nunca se
-pisan. `--simular` enseña lo que haría sin escribir nada.
+**Proyecto que ya existe:** después de instalar, usa `prompts/analizar_proyecto.md`. DeepSeek lee el
+código y propone tareas ordenadas; Claude solo contrasta las conclusiones.
 
 ## 2. El día a día
 
 ```
- Tú: encargo (prompts/encargo_tarea.md) ──► DeepSeek implementa en deepseek/<tarea>, push
-                                                   │
- Tú a Claude: «revisa» ◄───────────────────────────┘
-      │
-      ├─ APTO ──────► tú fusionas (apartado 3) ─► siguiente encargo
-      │
-      └─ CAMBIOS ───► tú a DeepSeek: «sigue» ─► corrige solo lo pedido, push ─► «revisa» …
-                       (como máximo 3 vueltas; después decides tú)
+ encargo ──► DeepSeek implementa y sube ──► «revisa» a Claude ─┬─ APTO ────► fusionas tú
+                      ▲                                        │
+                      └────────── «sigue» a DeepSeek ◄─────────┴─ CAMBIOS (máximo 3 vueltas)
 ```
 
-- **Solo dos palabras.** Escribe «revisa» a Claude y «sigue» a DeepSeek. Cada uno hace `git fetch`,
-  lee `ESTADO_AGENTES.md` y el último informe, y hace lo que le toque. Si no le toca nada, lo dice
-  en una línea. Para saber a quién le toca, mira «Pendiente para el siguiente agente» en
-  `ESTADO_AGENTES.md` o ejecuta `scripts/traspaso.sh estado`.
-- **Encargos:** usa `prompts/encargo_tarea.md`. Lo que más ahorra vueltas es un «Hecho cuando»
-  concreto y un «Fuera de alcance».
-- **Para invertir los papeles** (que Claude implemente), dilo en el encargo: «esta la haces tú en
-  `claude/<tarea>` y la revisa DeepSeek».
-- **Un asistente cada vez.** No le encargues nada al segundo hasta que el primero haya hecho push y
-  contestado. El bloqueo de `traspaso.sh` solo protege si los dos trabajan en la misma máquina.
+- **Encargos:** con `prompts/encargo_tarea.md`. Lo que más vueltas ahorra es un «Hecho cuando»
+  concreto. Si cambia una pantalla, exige una prueba en navegador.
+- **Un asistente cada vez:** espera a que el primero haya subido su trabajo.
+- **Para invertir los papeles,** dilo en el encargo: «esta la haces tú y la revisa DeepSeek».
 
-### Por qué las revisiones no son infinitas (Art. 6)
+### Gastar menos tokens de Claude
 
-1. **Solo bloquea lo grave:** verificación en rojo, tarea sin hacer, algo roto, seguridad o pérdida
-   de datos, o un principio incumplido. El resto son observaciones y no impiden el APTO.
-2. **Las observaciones no reabren la rama:** pasan a «Pendiente» para la siguiente o las descartas.
-3. **Cada vuelta, solo lo pedido:** en la Revisión 2 y 3 el revisor comprueba lo que pidió y los
-   fallos graves nuevos, nada más; el autor corrige lo pedido y nada más.
-4. **Máximo tres vueltas.** `scripts/traspaso.sh revisiones` las cuenta y avisa al llegar al
-   límite. Entonces el revisor escribe «Decide el autor» con las opciones: fusionar con lo pendiente
-   anotado, encargar una corrección concreta o descartar la rama. Puedes cambiar el límite con
-   `FLUJO_MAX_REVISIONES=4` o diciéndolo en el encargo.
-5. **Si discrepan**, cada uno deja un párrafo en el informe y decides tú.
+1. **Sesión nueva para cada «revisa»** (`/clear` en Claude Code). Es lo que más ahorra: en una sesión
+   larga, cada paso relee toda la conversación.
+2. Claude no explora: `traspaso.sh revisar` le prepara el resumen y el diff. En las vueltas 2 y 3,
+   solo lo que ha cambiado.
+3. Los asistentes ya no leen un registro que crece: el historial es `git log`.
+4. Las pruebas en navegador que escribe DeepSeek encuentran fallos antes de que Claude los pague.
+
+### Por qué no hay bucles
+
+- Solo bloquea lo grave (Art. 6). El resto son observaciones y no reabren la rama.
+- Al llegar a 3 vueltas sin APTO, `traspaso.sh` deniega el bloqueo de la rama y el hook rechaza otro
+  informe. Decides tú. Para permitir una más: «haz una vuelta más, con `FLUJO_MAX_REVISIONES=4`».
 
 ## 3. Cómo fusionar
 
-Cuando el informe dice **APTO**, Claude te da los comandos. Son siempre estos, desde WSL:
-
 ```bash
 git fetch origin
-git switch main && git status --short   # tiene que salir vacío; si no, ver abajo
+git switch main && git status --short   # tiene que salir vacío
 git pull --ff-only
+scripts/traspaso.sh revisiones deepseek/<tarea>   # APTO y sin commits posteriores
 git merge --no-ff origin/deepseek/<tarea> -m "Fusiona deepseek/<tarea>: <resumen>"
 git push origin main
 ```
 
-- **`main` limpio antes de fusionar.** Si `git status` muestra ficheros sin confirmar (típico:
-  `.idea/` de PyCharm o un prompt de prueba), la fusión choca con ellos. Si no los necesitas,
-  muévelos fuera; si son del IDE, ya están en `.gitignore` desde la versión 1.0.1 del kit.
-- El hook ejecuta `scripts/verificar.sh` antes de confirmar la fusión: si falla, no se fusiona.
-- **Si hay conflictos**, el hook no se ejecuta al resolverlos. En `ESTADO_AGENTES.md` quédate con
-  la versión más reciente; en el §8 de la constitución, conserva las dos entradas. Después:
-  `scripts/verificar.sh && git commit`.
-- Se fusiona `origin/<rama>` porque tu copia local de la rama puede ir por detrás.
-- Para un commit tuyo directo en `main` (por ejemplo, un ajuste de la constitución):
-  `FLUJO_PERMITIR_PRINCIPAL=1 git commit …`.
+El hook ejecuta `scripts/verificar.sh` antes de confirmar. Si hay conflictos no se ejecuta: resuélvelos
+y lanza `scripts/verificar.sh && git commit`. Para un commit tuyo directo en `main`:
+`FLUJO_PERMITIR_PRINCIPAL=1 git commit …`.
 
-## 4. Con la skill de Claude
+## 4. Mantener el repositorio limpio
 
-Si guardas la skill de `skill/SKILL.md`, en cualquier proyecto de Claude con el repositorio
-conectado basta con decir **«monta el flujo Claude–DeepSeek»**: Claude busca el kit, lo instala en
-una rama `claude/instalar-flujo`, rellena lo que pueda deducir del repositorio, ejecuta la
-verificación, abre un PR para que lo fusiones y te da los dos prompts.
+1. **Que no entre:** `verificar.sh` falla si hay cachés, copias, ficheros del IDE o ignorados
+   versionados. Cada tarea quita lo que deja sin uso, y la revisión lo comprueba.
+2. **Que se note:** `traspaso.sh estado` avisa si hay basura o se acumulan 10 ramas o informes.
+3. **Que salga:**
+   - **Ficheros:** escribe **«limpia»** a DeepSeek. Los quita en una rama, con la prueba de que nadie
+     los usa; Claude comprueba los de más riesgo y tú fusionas. Todo sigue en el historial.
+   - **Ramas:** `scripts/limpiar.sh` enseña la lista y `scripts/limpiar.sh --borrar --remotas` borra
+     las ya fusionadas, también en GitHub, después de preguntarte. Un asistente no puede confirmarlo.
 
-## 5. Mantenimiento
+## 5. Actualizar desde la 1.0
 
-- **Historial del kit:**
-  - **1.0.2:** `traspaso.sh estado` también busca el traspaso en las ramas de `origin`. Antes, si cada
-    asistente trabajaba en su propio clon, «revisa» podía no ver una rama recién subida y contestar
-    que no había nada pendiente. Además, `prompts/arranque_deepseek.md` cierra su bloque de código.
-  - **1.0.1:** añade al `.gitignore` los ficheros del IDE y del sistema (`.idea/`, `.vscode/`,
-    `Zone.Identifier`…) y pide a los asistentes no versionar prompts ni notas sueltas.
+Vuelve a ejecutar `instalar.sh` y acepta los ficheros nuevos. Si habías tocado el punto G de
+`docs/REVISION.md`, cópialo a la versión nueva. Tu constitución y tu `verificar.sh` no se tocan, así
+que falta un paso. Encárgaselo a DeepSeek:
 
-- **Actualizar el kit en un proyecto:** vuelve a ejecutar `instalar.sh` en una terminal. Lo que ya
-  está igual no se toca; para cada fichero que cambie te pregunta. De la 1.0.1 a la 1.0.2 cambian
-  `scripts/traspaso.sh`, `AGENTS.md` y `docs/TRASPASO.md`.
-- **Comprobar el kit:** `pruebas/probar_kit.sh` debe acabar en «KIT OK».
-- **Un bloqueo abandonado** (una sesión que se cerró sin liberar): `scripts/traspaso.sh quien` y,
-  si estás seguro, `scripts/traspaso.sh liberar <agente>`. Los asistentes no liberan el del otro.
-- **Windows:** trabaja desde WSL o Git Bash; los hooks y los scripts necesitan bash.
+```text
+Tarea nueva: pasar al flujo 1.1. Rama: deepseek/flujo-1.1.
+Compara CONSTITUTION.md y scripts/verificar.sh con las versiones de
+~/proyectos/flujo-claude-deepseek/plantilla/. En la constitución: quita el registro de cambios, que
+queda en git, y los apartados de estado y estructura; adapta los artículos del flujo; conserva
+sin cambios el propósito y los artículos propios del proyecto. Si el registro contiene decisiones
+que siguen vigentes, pásalas a docs/DECISIONES.md, una línea cada una. En verificar.sh, añade la
+comprobación de basura y conserva los pasos del proyecto. Actualiza las referencias a artículos.
+```
+
+Es un cambio de principios: revísalo tú antes de fusionar. Después, «limpia».
+
+## 6. Mantenimiento
+
+- `pruebas/probar_kit.sh` debe acabar en «KIT OK».
+- **Bloqueo abandonado:** `scripts/traspaso.sh quien` y `scripts/traspaso.sh liberar <agente>`.
+- **Windows:** trabaja desde WSL o Git Bash.
+
+**Historial**
+- **1.1.0:** contador de vueltas fiable y límite que bloquea; `traspaso.sh revisar`; documentos más
+  cortos y sin registro de cambios; `limpiar.sh` y la palabra «limpia»; análisis de proyectos
+  existentes; pruebas en navegador cuando cambia una pantalla.
+- **1.0.2:** `traspaso.sh estado` busca el traspaso también en las ramas de `origin`.
+- **1.0.1:** ficheros del IDE y del sistema fuera de git.

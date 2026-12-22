@@ -2,4 +2,4 @@
 description: Retoma el trabajo pendiente para Claude
 ---
 
-Sigue la sección «Palabras clave: sigue y revisa» de `AGENTS.md`. Tu `<agente>` es `claude`.
+Haz «sigue» como dice la sección «Palabras clave» de `AGENTS.md`. Tu `<agente>` es `claude`.
