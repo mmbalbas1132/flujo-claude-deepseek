@@ -1,4 +1,4 @@
-# Kit «flujo Claude–DeepSeek» 1.1.0
+# Kit «flujo Claude–DeepSeek» 1.1.1
 
 Lleva a cualquier proyecto una forma de trabajar fija: **DeepSeek implementa, Claude revisa, tú
 fusionas**. Los dos asistentes se pasan el contexto por git, sin que copies y pegues nada. Las
@@ -128,6 +128,7 @@ Es un cambio de principios: revísalo tú antes de fusionar. Después, «limpia�
 - **Windows:** trabaja desde WSL o Git Bash.
 
 **Historial**
+- **1.1.1:** `traspaso.sh estado` avisa si la rama del traspaso ya está fusionada.
 - **1.1.0:** contador de vueltas fiable y límite que bloquea; `traspaso.sh revisar`; documentos más
   cortos y sin registro de cambios; `limpiar.sh` y la palabra «limpia»; análisis de proyectos
   existentes; pruebas en navegador cuando cambia una pantalla.

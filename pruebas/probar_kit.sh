@@ -135,6 +135,21 @@ git switch -q main
 git merge -q --no-edit claude/rompe > /dev/null 2>&1 && mal "fusiona con la verificación en rojo" || bien "bloquea la fusión si verificar.sh falla"
 git merge --abort 2>/dev/null || true
 
+echo "7b. Traspaso de una rama ya fusionada"
+git switch -qc deepseek/turno
+sed -i 's/^## Pendiente para el siguiente agente$/&\n\n- **Autor:** fusionar deepseek\/turno./' ESTADO_AGENTES.md
+git commit -qam $'Turno\n\nAsistente: DeepSeek'
+[[ "$(scripts/traspaso.sh estado)" != *"ya está fusionada"* ]] && bien "sin fusionar, no avisa" || mal "avisa antes de fusionar"
+git switch -q main
+echo m > m.txt; git add m.txt; FLUJO_PERMITIR_PRINCIPAL=1 git commit -qm "Otro cambio en main"
+git merge -q --no-edit deepseek/turno > /dev/null 2>&1
+echo n > n.txt; git add n.txt; FLUJO_PERMITIR_PRINCIPAL=1 git commit -qm "Y otro después"
+contiene "$(scripts/traspaso.sh estado)" "ya está fusionada en main ($(git log -1 --merges --format=%h)" "avisa y dice en qué fusión"
+git branch -qD deepseek/turno
+contiene "$(scripts/traspaso.sh estado)" "ya está fusionada" "avisa aunque la rama se haya borrado"
+sed -i '/fusionar deepseek.turno/d' ESTADO_AGENTES.md; FLUJO_PERMITIR_PRINCIPAL=1 git commit -qam "Estado al día en main"
+[[ "$(scripts/traspaso.sh estado)" != *"ya está fusionada"* ]] && bien "si el traspaso se escribe en main, no avisa" || mal "avisa de más"
+
 echo "8. Traspaso entre dos clones (la rama solo está en origin)"
 git clone -q --bare "$R" "$TMP/origen.git"
 git clone -q "$TMP/origen.git" "$TMP/clon-deepseek"
