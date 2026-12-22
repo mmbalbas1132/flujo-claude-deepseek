@@ -117,6 +117,7 @@ salida="$(scripts/traspaso.sh revisar deepseek/diff)"
 contiene "$salida" "Revisión 1 de 3" "revisar: vuelta 1"
 grep -q '^+uno' .traspaso/revision.diff && ! grep -q 'package-lock' .traspaso/revision.diff && bien "diff con el código y sin ficheros de bloqueo" || mal "diff incorrecto"
 contiene "$salida" "por ser ficheros de bloqueo: package-lock.json" "avisa de lo que deja fuera"
+[[ "$salida" != *"Informes borrados"* && "$salida" != *"OJO: el diff"* ]] && bien "sin avisos si el diff trae código" || mal "avisa de más al revisar"
 printf '# Revisión de `x`\n- **Veredicto:** CAMBIOS\n' > docs/revisiones/deepseek-diff.md; git add .; git commit -qm $'Revisión: deepseek/diff — CAMBIOS\n\nAsistente: Claude'
 echo dos > dos.txt; git add .; git commit -qm $'Dos\n\nAsistente: DeepSeek'
 contiene "$(scripts/traspaso.sh revisar deepseek/diff)" "Revisión 2 de 3" "revisar: vuelta 2"
@@ -211,6 +212,11 @@ salida="$(scripts/limpiar.sh)"
 contiene "$salida" "- deepseek/hecha" "lista la rama fusionada"
 [[ "$salida" != *deepseek/viva* && "$salida" != *deepseek/en-uso* ]] && bien "no lista la rama viva ni la bloqueada" || mal "lista ramas en uso"
 contiene "$salida" "- docs/revisiones/deepseek-hecha.md" "lista el informe cerrado"
+git switch -qc deepseek/limpieza main; git rm -q docs/revisiones/deepseek-hecha.md; git commit -qm limpia
+informes="$(scripts/traspaso.sh revisar deepseek/limpieza)"
+contiene "$informes" "Informes borrados, fuera del diff: docs/revisiones/deepseek-hecha.md" "revisar lista los informes borrados"
+contiene "$informes" "OJO: el diff está vacío" "revisar avisa del diff vacío"
+git switch -q main; git branch -qD deepseek/limpieza
 contiene "$salida" "- a.dat = b.dat" "encuentra copias exactas"
 contiene "$salida" "- docs/suelto.md" "encuentra documentos que nadie menciona"
 [[ "$salida" != *"docs/citado.md ("* ]] && bien "no propone los mencionados" || mal "propone un documento citado"
