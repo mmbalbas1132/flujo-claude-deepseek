@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Traspaso de contexto entre los asistentes del proyecto (Art. 5 de CONSTITUTION.md).
-# Kit «flujo Claude–DeepSeek», versión 1.0.2.
+# Kit «flujo Claude–DeepSeek», versión 1.1.0.
 #
 #   scripts/traspaso.sh                              # igual que «estado»
 #   scripts/traspaso.sh estado                       # resumen para quien empieza
@@ -8,6 +8,8 @@
 #   scripts/traspaso.sh liberar  <claude|deepseek>
 #   scripts/traspaso.sh quien                        # bloqueos activos
 #   scripts/traspaso.sh revisiones [rama]            # vueltas de revisión de una rama (Art. 6)
+#   scripts/traspaso.sh vueltas [rama]               # solo el número (lo usa el hook commit-msg)
+#   scripts/traspaso.sh revisar <rama>               # prepara la revisión: resumen y diff a leer
 #
 # «estado» imprime el resumen y lo guarda en .traspaso/ultimo.md (ignorado por git).
 # Los bloqueos se guardan en la carpeta .git común a todos los worktrees
@@ -50,7 +52,7 @@ PRINCIPAL="$(rama_principal)"
 error() { printf 'traspaso: %s\n' "$1" >&2; }
 
 uso() {
-    error "uso: traspaso.sh [estado | bloquear <claude|deepseek> <rama> | liberar <claude|deepseek> | quien | revisiones [rama]]"
+    error "uso: traspaso.sh [estado | bloquear <claude|deepseek> <rama> | liberar <claude|deepseek> | quien | revisiones [rama] | vueltas [rama] | revisar <rama>]"
     exit 2
 }
 
@@ -99,6 +101,12 @@ bloquear() {
     git check-ref-format "refs/heads/$rama" || { error "nombre de rama no válido: «$rama»"; exit 2; }
     if [[ "$rama" == "$PRINCIPAL" ]]; then
         error "denegado: en $PRINCIPAL no trabaja ningún asistente (Art. 5). Crea $agente/<tarea>."
+        exit 1
+    fi
+    contar_vueltas "$rama"
+    if limite_agotado; then
+        error "denegado: «$rama» lleva $v_n vueltas sin APTO (máximo $MAX_REVISIONES). Decide el autor (Art. 6.4)."
+        error "Solo si el autor lo ordena: FLUJO_MAX_REVISIONES=$((v_n + 1)) scripts/traspaso.sh bloquear $agente $rama"
         exit 1
     fi
     exclusiva
@@ -206,27 +214,128 @@ resumen() {
     git log -5 --format='%h %ad %s' --date=format:'%d/%m %H:%M' 2>/dev/null || echo "(sin commits)"
     printf '\n## Worktrees\n\n'
     git worktree list
+    local basura
+    basura="$([[ -x scripts/limpiar.sh ]] && scripts/limpiar.sh --resumen 2>/dev/null || true)"
+    if [[ -n "$basura" ]]; then printf '\n## Limpieza\n\n%s\n' "$basura"; fi
 }
 
-# Cuenta las vueltas del informe docs/revisiones/<rama-con-guiones>.md: la primera
-# revisión y cada sección «## Revisión N». Avisa al llegar al máximo (Art. 6).
+# La copia más avanzada de una rama: la de origin si contiene a la local; si no, la local.
+ref_de() {
+    local l="refs/heads/$1" o="refs/remotes/origin/$1" hay_l=0 hay_o=0
+    git show-ref --verify --quiet "$l" && hay_l=1
+    git show-ref --verify --quiet "$o" && hay_o=1
+    if [[ $hay_o == 1 ]] && { [[ $hay_l == 0 ]] || git merge-base --is-ancestor "$l" "$o"; }; then
+        echo "$o"
+    elif [[ $hay_l == 1 ]]; then
+        echo "$l"
+    else
+        return 1
+    fi
+}
+
+# Commits de revisión de una rama que aún no están en la principal: «hash asunto», el último primero.
+commits_revision() {  # commits_revision <rama> <ref>
+    local r excluir=()
+    for r in "refs/heads/$PRINCIPAL" "refs/remotes/origin/$PRINCIPAL"; do
+        if git show-ref --verify --quiet "$r"; then excluir+=("$r"); fi
+    done
+    git log --format='%H %s' "$2" --not "${excluir[@]}" | awk -v rama="$1" '
+        $2 ~ /^Revisión/ { i = index($0, ": "); split(substr($0, i + 2), p, " "); if (i && p[1] == rama) print }'
+}
+
+# Deja en v_n las vueltas de revisión, en v_veredicto el último veredicto, en v_informe la ruta del
+# informe y en v_ultima el último commit de revisión. Cuenta por dos vías y se queda con la mayor:
+# los títulos «Revisión N» del informe (con cualquier número de #) y los commits «Revisión: <rama>».
+contar_vueltas() {
+    local rama="$1" ref="" texto="" titulos commits
+    v_n=0 v_veredicto="" v_ultima="" v_ref="" v_informe="docs/revisiones/${rama//\//-}.md"
+    ref="$(ref_de "$rama" || true)"
+    v_ref="$ref"
+    if [[ "$rama" == "$(git branch --show-current)" && -f "$v_informe" ]] &&
+        { [[ -z "$ref" ]] || [[ -n "$(git status --porcelain -- "$v_informe")" ]]; }; then
+        texto="$(< "$v_informe")"
+    elif [[ -n "$ref" ]]; then
+        texto="$(git show "$ref:$v_informe" 2>/dev/null || true)"
+    fi
+    v_veredicto="$(tr -d '*' <<< "$texto" | sed -nE 's/^[-[:space:]]*(Veredicto: *.*)$/\1/p' | tail -1)"
+    titulos="$(sed -nE 's/^#{1,4} +Revisión +([0-9]+).*/\1/p' <<< "$texto" | sort -n | tail -1)"
+    if [[ -n "$titulos" ]]; then v_n="$titulos"; elif [[ -n "$v_veredicto" ]]; then v_n=1; fi
+    if [[ -n "$ref" ]]; then
+        commits="$(commits_revision "$rama" "$ref")"
+        if [[ -n "$commits" ]]; then
+            local total; total="$(wc -l <<< "$commits")"
+            if (( total > v_n )); then v_n="$total"; fi
+            v_ultima="$(sed -n '1s/ .*//p' <<< "$commits")"
+            if [[ -z "$v_veredicto" ]]; then v_veredicto="Veredicto: $(sed -n '1s/.*— *//p' <<< "$commits")"; fi
+        fi
+    fi
+}
+
+es_apto() { grep -qE '^Veredicto: *APTO' <<< "$v_veredicto"; }
+limite_agotado() { (( v_n >= MAX_REVISIONES )) && ! es_apto; }
+
+vueltas() {
+    local rama="${1:-$(git branch --show-current)}"
+    contar_vueltas "$rama"
+    echo "$v_n"
+}
+
 revisiones() {
-    local rama="${1:-$(git branch --show-current)}" informe n veredicto
+    local rama="${1:-$(git branch --show-current)}"
     [[ -n "$rama" ]] || { echo "(HEAD separada)"; return; }
-    informe="docs/revisiones/${rama//\//-}.md"
-    if [[ ! -f "$informe" ]]; then
-        echo "Sin informe de revisión ($informe)."
+    contar_vueltas "$rama"
+    if (( v_n == 0 )); then
+        echo "Sin informe de revisión ($v_informe)."
         return
     fi
-    n="$(grep -cE '^## Revisión [0-9]+' "$informe" || true)"
-    n=$((n + 1))
-    veredicto="$(grep -E '^\*\*Veredicto:|^- \*\*Veredicto:\*\*' "$informe" | tail -1 | sed 's/^[-* ]*//; s/\*//g')"
-    echo "- Informe: $informe"
-    echo "- Vueltas: $n de $MAX_REVISIONES"
-    echo "- Último veredicto: ${veredicto:-(no encontrado)}"
-    if (( n >= MAX_REVISIONES )) && ! grep -qiE 'veredicto:[^A-Za-z]*APTO' <<< "$veredicto"; then
-        echo "LÍMITE: ya van $n vueltas sin APTO. No se abre otra: decide el autor (Art. 6.4)."
+    echo "- Informe: $v_informe"
+    echo "- Vueltas: $v_n de $MAX_REVISIONES"
+    echo "- Último veredicto: ${v_veredicto:-(no encontrado)}"
+    if limite_agotado; then
+        echo "LÍMITE: ya van $v_n vueltas sin APTO. No se abre otra: decide el autor (Art. 6.4)."
+    elif es_apto && [[ -n "$v_ultima" && -n "$(git log -1 --format=%h "$v_ultima..$v_ref")" ]]; then
+        echo "OJO: hay commits posteriores al APTO. Ese veredicto no los cubre."
     fi
+}
+
+# Prepara una revisión sin que el revisor tenga que explorar: imprime el resumen y deja en
+# .traspaso/revision.diff lo que hay que leer. En la vuelta 1, la rama entera; después, solo lo
+# cambiado desde la última revisión (Art. 6.3).
+revisar() {
+    [[ $# == 1 ]] || uso
+    local rama="$1" base desde principal otros diff=.traspaso/revision.diff
+    local fuera=(':(exclude,glob)**/*.lock' ':(exclude,glob)**/package-lock.json' ':(exclude,glob)**/pnpm-lock.yaml'
+        ':(exclude)docs/revisiones' ":(exclude)$FICHERO")
+    contar_vueltas "$rama"
+    [[ -n "$v_ref" ]] || { error "no existe la rama «$rama» (¿falta git fetch?)"; exit 1; }
+    if limite_agotado; then
+        error "«$rama» lleva $v_n vueltas sin APTO: no se revisa más. Decide el autor (Art. 6.4)."
+        exit 1
+    fi
+    principal="refs/remotes/origin/$PRINCIPAL"
+    git show-ref --verify --quiet "$principal" || principal="refs/heads/$PRINCIPAL"
+    base="$(git merge-base "$principal" "$v_ref")" || { error "«$rama» no parte de $PRINCIPAL"; exit 1; }
+    desde="${v_ultima:-$base}"
+    mkdir -p .traspaso
+    git diff "$desde" "$v_ref" -- . "${fuera[@]}" > "$diff"
+    echo "# Revisión $((v_n + 1)) de $MAX_REVISIONES · $rama"
+    echo
+    echo "- Commit que se revisa: $(git log -1 --format='%h %s' "$v_ref")"
+    if [[ -n "$v_ultima" ]]; then
+        echo "- Alcance: solo lo cambiado desde la revisión anterior (${desde:0:7}) y los bloqueantes de $v_informe"
+        if [[ -n "$(git rev-list --merges "$desde..$v_ref")" ]]; then
+            echo "- OJO: se ha integrado otra rama desde entonces; el diff incluye también esos cambios"
+        fi
+    else
+        echo "- Alcance: la rama entera, desde ${desde:0:7}"
+    fi
+    echo "- Diff a leer: $diff ($(wc -l < "$diff") líneas, $(( ($(wc -c < "$diff") + 1023) / 1024 )) KB)"
+    otros="$(git -c core.quotepath=false diff --name-only "$desde" "$v_ref" -- '*.lock' '*package-lock.json' '*pnpm-lock.yaml')"
+    if [[ -n "$otros" ]]; then echo "- Fuera del diff, por ser ficheros de bloqueo: ${otros//$'\n'/, }"; fi
+    printf '\n## Commits\n\n'
+    git log --format='%h %s' "$desde..$v_ref" | limitar 30
+    printf '\n## Ficheros\n\n'
+    git -c core.quotepath=false diff --stat=100 "$desde" "$v_ref" -- . "${fuera[@]}" | limitar 60
 }
 
 estado() {
@@ -251,5 +360,7 @@ case "$orden" in
     liberar) liberar "$@" ;;
     quien) [[ $# == 0 ]] || uso; quien ;;
     revisiones) [[ $# -le 1 ]] || uso; revisiones "$@" ;;
+    vueltas) [[ $# -le 1 ]] || uso; vueltas "$@" ;;
+    revisar) revisar "$@" ;;
     *) uso ;;
 esac

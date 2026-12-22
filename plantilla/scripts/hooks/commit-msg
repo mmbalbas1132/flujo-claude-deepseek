@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Hook de git: avisa (sin bloquear) si un commit de una rama de asistente no lleva el trailer
-# «Asistente: Claude|DeepSeek» reconocible por git (Art. 5.7). El fallo típico es pegarlo al
-# cuerpo sin una línea en blanco delante.
+# Hook de git para los commits de los asistentes:
+#   - rechaza el informe de una vuelta de revisión que pase del máximo (Art. 6.4);
+#   - avisa, sin bloquear, si falta el trailer «Asistente: Claude|DeepSeek» (Art. 5.7). El fallo
+#     típico es pegarlo al cuerpo sin una línea en blanco delante.
 
 set -uo pipefail
 rama="$(git branch --show-current 2>/dev/null || true)"
@@ -9,6 +10,20 @@ case "$rama" in
     claude/* | deepseek/*) ;;
     *) exit 0 ;;
 esac
+
+if head -1 "$1" | grep -qE '^Revisión( [0-9]+)?: '; then
+    maximo="${FLUJO_MAX_REVISIONES:-3}"
+    # Las vueltas ya confirmadas, más esta si el informe aún no la refleja.
+    hechas="$(scripts/traspaso.sh vueltas "$rama" 2>/dev/null || echo 0)"
+    previas="$(git log --format=%s | grep -cE "^Revisión( [0-9]+)?: ${rama//./\\.} " || true)"
+    (( previas + 1 > hechas )) && hechas=$((previas + 1))
+    if (( hechas > maximo )); then
+        echo "Commit denegado: sería la vuelta $hechas de «$rama» y el máximo es $maximo (Art. 6.4)." >&2
+        echo "Decide el autor. Solo si él lo ordena: FLUJO_MAX_REVISIONES=$hechas git commit …" >&2
+        exit 1
+    fi
+fi
+
 trailers="$(git interpret-trailers --parse < "$1")"
 if ! grep -qiE '^Asistente: *(Claude|DeepSeek) *$' <<< "$trailers"; then
     echo "aviso: el commit no lleva el trailer «Asistente: Claude|DeepSeek» reconocible por git." >&2

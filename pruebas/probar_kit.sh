@@ -81,6 +81,41 @@ salida="$(scripts/traspaso.sh revisiones)"
 [[ "$salida" != *LÍMITE* ]] && bien "no avisa si la última vuelta es APTO" || mal "avisa con APTO"
 contiene "$(FLUJO_MAX_REVISIONES=4 scripts/traspaso.sh revisiones)" "de 4" "FLUJO_MAX_REVISIONES cambia el máximo"
 git add -A && git commit -qm $'Revisión: deepseek/tarea — APTO\n\nAsistente: Claude'
+[[ "$(scripts/traspaso.sh revisiones)" != *OJO* ]] && bien "APTO recién dado: sin aviso" || mal "avisa de commits que no hay"
+git switch -qc deepseek/titulos main
+inf=docs/revisiones/deepseek-titulos.md
+printf '# Informe\n\n# Revisión 1 de `x`\n- **Veredicto:** CAMBIOS NECESARIOS\n\n## Bloqueantes de la Revisión 1\n\n# Revisión 2 de `x`\n- **Veredicto: CAMBIOS** (1)\n' > "$inf"
+contiene "$(scripts/traspaso.sh revisiones)" "Vueltas: 2 de 3" "cuenta los títulos con un solo #"
+rm "$inf"
+for i in 1 2 3; do
+    echo "$i" > a.txt; git add a.txt; git commit -qm $'Trabajo\n\nAsistente: DeepSeek'
+    printf '# Revisión de `x`\n- **Veredicto:** CAMBIOS\n%s\n' "$i" > "$inf"; git add "$inf"
+    git commit -qm $'Revisión: deepseek/titulos — CAMBIOS\n\nAsistente: Claude' 2> "$TMP/e.log" || { cat "$TMP/e.log"; mal "rechaza la vuelta $i"; }
+done
+contiene "$(scripts/traspaso.sh revisiones)" "LÍMITE: ya van 3 vueltas" "cuenta por commits aunque el informe no lleve números"
+scripts/traspaso.sh bloquear claude deepseek/titulos 2> /dev/null && mal "bloquea pasado el límite" || bien "deniega la rama al revisor pasado el límite"
+scripts/traspaso.sh bloquear deepseek deepseek/titulos 2> /dev/null && mal "bloquea pasado el límite" || bien "y también a su autor"
+scripts/traspaso.sh revisar deepseek/titulos > /dev/null 2>&1 && mal "prepara una 4.ª vuelta" || bien "no prepara una 4.ª vuelta"
+echo 4 >> "$inf"; git add "$inf"
+git commit -qm $'Revisión: deepseek/titulos — CAMBIOS\n\nAsistente: Claude' 2> /dev/null && mal "el hook acepta la 4.ª vuelta" || bien "el hook rechaza el informe de la 4.ª vuelta"
+FLUJO_MAX_REVISIONES=4 scripts/traspaso.sh bloquear claude deepseek/titulos > /dev/null && bien "el autor puede permitir una más" || mal "no deja ampliar"
+scripts/traspaso.sh liberar claude > /dev/null
+git reset -q --hard
+
+echo "6b. Preparar la revisión"
+git switch -qc deepseek/diff main
+echo uno > uno.txt; echo '{}' > package-lock.json; git add .; git commit -qm $'Uno\n\nAsistente: DeepSeek'
+salida="$(scripts/traspaso.sh revisar deepseek/diff)"
+contiene "$salida" "Revisión 1 de 3" "revisar: vuelta 1"
+grep -q '^+uno' .traspaso/revision.diff && ! grep -q 'package-lock' .traspaso/revision.diff && bien "diff con el código y sin ficheros de bloqueo" || mal "diff incorrecto"
+contiene "$salida" "por ser ficheros de bloqueo: package-lock.json" "avisa de lo que deja fuera"
+printf '# Revisión de `x`\n- **Veredicto:** CAMBIOS\n' > docs/revisiones/deepseek-diff.md; git add .; git commit -qm $'Revisión: deepseek/diff — CAMBIOS\n\nAsistente: Claude'
+echo dos > dos.txt; git add .; git commit -qm $'Dos\n\nAsistente: DeepSeek'
+contiene "$(scripts/traspaso.sh revisar deepseek/diff)" "Revisión 2 de 3" "revisar: vuelta 2"
+grep -q '^+dos' .traspaso/revision.diff && ! grep -q '^+uno' .traspaso/revision.diff && bien "la vuelta 2 solo trae lo nuevo" || mal "la vuelta 2 repite"
+sed -i 's/CAMBIOS/APTO/' docs/revisiones/deepseek-diff.md; git commit -qam $'Revisión: deepseek/diff — APTO\n\nAsistente: Claude'
+echo tres > tres.txt; git add .; git commit -qm $'Colado\n\nAsistente: DeepSeek'
+contiene "$(scripts/traspaso.sh revisiones)" "OJO: hay commits posteriores al APTO" "avisa de lo añadido tras el APTO"
 
 echo "7. Fusión con el hook de verificación"
 git switch -q main
@@ -137,5 +172,39 @@ for p in "$KIT"/prompts/*.md; do
     (( $(grep -c '^```' "$p") % 2 == 0 )) || mal "bloque de código sin cerrar en ${p##*/}"
 done
 bien "los bloques de código se cierran"
+
+echo "12. Limpieza"
+R3="$(nuevo_repo limpieza)"
+"$KIT/instalar.sh" "$R3" > /dev/null < /dev/null; cd "$R3"
+seq 50 > a.dat; cp a.dat b.dat; echo hola > docs/suelto.md; echo x > docs/citado.md; echo 'docs/citado.md' > notas.py
+git add -A; git commit -qm "Inicio"
+git init -q --bare "$TMP/l.git"; git remote add origin "$TMP/l.git"
+git switch -qc deepseek/hecha; echo 1 > h; printf 'x\n' > docs/revisiones/deepseek-hecha.md; git add -A; git commit -qm h
+git switch -q main; git merge -q --no-ff --no-edit deepseek/hecha
+git switch -qc deepseek/viva; echo 2 > v; git add v; git commit -qm v; git switch -q main
+git branch deepseek/en-uso; scripts/traspaso.sh bloquear deepseek deepseek/en-uso > /dev/null
+git push -q origin --all
+salida="$(scripts/limpiar.sh)"
+contiene "$salida" "- deepseek/hecha" "lista la rama fusionada"
+[[ "$salida" != *deepseek/viva* && "$salida" != *deepseek/en-uso* ]] && bien "no lista la rama viva ni la bloqueada" || mal "lista ramas en uso"
+contiene "$salida" "- docs/revisiones/deepseek-hecha.md" "lista el informe cerrado"
+contiene "$salida" "- a.dat = b.dat" "encuentra copias exactas"
+contiene "$salida" "- docs/suelto.md" "encuentra documentos que nadie menciona"
+[[ "$salida" != *"docs/citado.md ("* ]] && bien "no propone los mencionados" || mal "propone un documento citado"
+[[ -z "$(scripts/limpiar.sh --resumen)" ]] && bien "sin acumulación, no avisa" || mal "avisa de más"
+echo x > viejo.orig; git add -f viejo.orig
+contiene "$(scripts/limpiar.sh)" "- viejo.orig" "encuentra basura versionada"
+contiene "$(scripts/traspaso.sh estado)" "Limpieza pendiente" "estado avisa de la basura"
+scripts/verificar.sh > /dev/null 2>&1 && mal "verificar.sh acepta basura" || bien "verificar.sh rechaza la basura"
+git rm -qf --cached viejo.orig; rm viejo.orig
+scripts/limpiar.sh --borrar < /dev/null > /dev/null 2>&1 && mal "borra sin terminal" || bien "sin terminal no borra"
+git show-ref -q --verify refs/heads/deepseek/hecha && bien "la rama sigue ahí" || mal "ha borrado la rama"
+if command -v script > /dev/null; then
+    printf 'n\n' | script -qec "scripts/limpiar.sh --borrar --remotas" /dev/null > /dev/null || true
+    git show-ref -q --verify refs/heads/deepseek/hecha && bien "si contestas que no, no borra" || mal "borra con un no"
+    printf 's\n' | script -qec "scripts/limpiar.sh --borrar --remotas" /dev/null > "$TMP/l.log" || { cat "$TMP/l.log"; mal "falla al borrar"; }
+    [[ -z "$(git ls-remote origin refs/heads/deepseek/hecha)" ]] && ! git show-ref -q --verify refs/heads/deepseek/hecha && bien "borra la fusionada, local y remota" || { cat "$TMP/l.log"; mal "no la borra"; }
+    [[ -n "$(git ls-remote origin refs/heads/deepseek/viva)" ]] && git show-ref -q --verify refs/heads/deepseek/viva && bien "conserva la rama viva" || mal "borra la rama viva"
+fi
 
 printf '\nKIT OK (%d comprobaciones)\n' "$ok"

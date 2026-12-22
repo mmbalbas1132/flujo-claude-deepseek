@@ -1,19 +1,19 @@
 # Plantilla para encargar una tarea
 
-> Rellena y pégala al asistente que implementa (normalmente DeepSeek). Cuanto más concreto el
-> «Hecho cuando», menos vueltas de revisión.
+> Rellena y pégala a DeepSeek. Cuanto más concreto el «Hecho cuando», menos vueltas de revisión.
 
 ```text
-Tarea nueva: <título corto>.
-Rama: deepseek/<tarea> desde la rama principal actualizada.
+Tarea nueva: <título corto>. Rama: deepseek/<tarea>.
 
-Qué quiero: <descripción en 3–6 líneas>.
+Qué quiero: <3–6 líneas>.
 Fuera de alcance: <lo que NO hay que tocar>.
 Hecho cuando:
 - <criterio comprobable 1>
 - <criterio comprobable 2>
 - scripts/verificar.sh en verde, con pruebas nuevas para lo que cambie.
+- [Si cambia una pantalla] Una prueba en navegador real: entrar, hacer la acción, recargar y
+  comprobar que se conserva, más un caso de error.
+- No queda código, tests ni documentos que este cambio deje sin uso.
 
-Sigue AGENTS.md: bloquear al empezar; al terminar, §8, ESTADO_AGENTES.md pidiendo revisión a
-Claude, push y liberar. Respóndeme en 5 líneas.
+Sigue AGENTS.md y termina pidiendo revisión a Claude.
 ```

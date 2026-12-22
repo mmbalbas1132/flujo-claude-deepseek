@@ -1,7 +1,7 @@
 # Estado para el siguiente agente
 
 > Traspaso entre Claude y DeepSeek (Art. 5.8). Se **reescribe** en cada turno: solo cuenta el
-> presente. El historial está en `CONSTITUTION.md` §8 y en `docs/revisiones/`. Máximo, una pantalla.
+> presente. El historial es `git log`. Máximo, 30 líneas.
 > Los títulos de sección no se cambian: los lee `scripts/traspaso.sh`.
 
 ## Última actualización
