@@ -8,7 +8,8 @@
 #   scripts/traspaso.sh liberar  <claude|deepseek>
 #   scripts/traspaso.sh quien                        # bloqueos activos
 #   scripts/traspaso.sh revisiones [rama]            # vueltas de revisión de una rama (Art. 6)
-#   scripts/traspaso.sh vueltas [rama]               # solo el número (lo usa el hook commit-msg)
+#   scripts/traspaso.sh vueltas [rama]               # número de la vuelta que se está confirmando
+#                                                    # (lo usa el hook commit-msg)
 #   scripts/traspaso.sh revisar <rama>               # prepara la revisión: resumen y diff a leer
 #
 # «estado» imprime el resumen y lo guarda en .traspaso/ultimo.md (ignorado por git).
@@ -248,7 +249,7 @@ commits_revision() {  # commits_revision <rama> <ref>
 # los títulos «Revisión N» del informe (con cualquier número de #) y los commits «Revisión: <rama>».
 contar_vueltas() {
     local rama="$1" ref="" texto="" titulos commits
-    v_n=0 v_veredicto="" v_ultima="" v_ref="" v_informe="docs/revisiones/${rama//\//-}.md"
+    v_n=0 v_commits=0 v_veredicto="" v_ultima="" v_ref="" v_informe="docs/revisiones/${rama//\//-}.md"
     ref="$(ref_de "$rama" || true)"
     v_ref="$ref"
     if [[ "$rama" == "$(git branch --show-current)" && -f "$v_informe" ]] &&
@@ -263,8 +264,8 @@ contar_vueltas() {
     if [[ -n "$ref" ]]; then
         commits="$(commits_revision "$rama" "$ref")"
         if [[ -n "$commits" ]]; then
-            local total; total="$(wc -l <<< "$commits")"
-            if (( total > v_n )); then v_n="$total"; fi
+            v_commits="$(wc -l <<< "$commits")"
+            if (( v_commits > v_n )); then v_n="$v_commits"; fi
             v_ultima="$(sed -n '1s/ .*//p' <<< "$commits")"
             if [[ -z "$v_veredicto" ]]; then v_veredicto="Veredicto: $(sed -n '1s/.*— *//p' <<< "$commits")"; fi
         fi
@@ -274,9 +275,12 @@ contar_vueltas() {
 es_apto() { grep -qE '^Veredicto: *APTO' <<< "$v_veredicto"; }
 limite_agotado() { (( v_n >= MAX_REVISIONES )) && ! es_apto; }
 
+# La vuelta a la que corresponde un informe a punto de confirmarse: la que digan sus títulos o, si
+# es mayor, la siguiente a las ya confirmadas.
 vueltas() {
     local rama="${1:-$(git branch --show-current)}"
     contar_vueltas "$rama"
+    if (( v_commits + 1 > v_n )); then v_n=$((v_commits + 1)); fi
     echo "$v_n"
 }
 

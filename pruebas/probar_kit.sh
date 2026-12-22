@@ -101,6 +101,14 @@ git commit -qm $'Revisión: deepseek/titulos — CAMBIOS\n\nAsistente: Claude' 2
 FLUJO_MAX_REVISIONES=4 scripts/traspaso.sh bloquear claude deepseek/titulos > /dev/null && bien "el autor puede permitir una más" || mal "no deja ampliar"
 scripts/traspaso.sh liberar claude > /dev/null
 git reset -q --hard
+git switch -qc 'deepseek/a+b.[c' main 2> /dev/null || git switch -qc 'deepseek/a+b.c' main
+rara="$(git branch --show-current)"
+for i in 1 2 3 4; do
+    echo "$i" > a.txt; git add a.txt
+    if git commit -qm "Revisión: $rara — CAMBIOS"$'\n\nAsistente: Claude' 2> /dev/null; then hechas=$i; fi
+done
+[[ $hechas == 3 ]] && bien "el hook cuenta bien con símbolos en el nombre de la rama" || mal "con «$rara» el hook acepta $hechas vueltas"
+git reset -q --hard
 
 echo "6b. Preparar la revisión"
 git switch -qc deepseek/diff main

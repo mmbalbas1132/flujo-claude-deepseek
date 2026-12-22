@@ -13,13 +13,10 @@ esac
 
 if head -1 "$1" | grep -qE '^Revisión( [0-9]+)?: '; then
     maximo="${FLUJO_MAX_REVISIONES:-3}"
-    # Las vueltas ya confirmadas, más esta si el informe aún no la refleja.
-    hechas="$(scripts/traspaso.sh vueltas "$rama" 2>/dev/null || echo 0)"
-    previas="$(git log --format=%s | grep -cE "^Revisión( [0-9]+)?: ${rama//./\\.} " || true)"
-    (( previas + 1 > hechas )) && hechas=$((previas + 1))
-    if (( hechas > maximo )); then
-        echo "Commit denegado: sería la vuelta $hechas de «$rama» y el máximo es $maximo (Art. 6.4)." >&2
-        echo "Decide el autor. Solo si él lo ordena: FLUJO_MAX_REVISIONES=$hechas git commit …" >&2
+    vuelta="$(scripts/traspaso.sh vueltas "$rama" 2>/dev/null || echo 0)"
+    if (( vuelta > maximo )); then
+        echo "Commit denegado: sería la vuelta $vuelta de «$rama» y el máximo es $maximo (Art. 6.4)." >&2
+        echo "Decide el autor. Solo si él lo ordena: FLUJO_MAX_REVISIONES=$vuelta git commit …" >&2
         exit 1
     fi
 fi

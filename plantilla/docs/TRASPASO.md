@@ -18,7 +18,8 @@ El protocolo está en [`AGENTS.md`](../AGENTS.md). Aquí, qué hace cada pieza y
   «Revisión: <rama>», y vale la cifra mayor. Al llegar al máximo sin APTO, `bloquear` y `revisar` se
   niegan, y el hook `commit-msg` rechaza otro informe (si están instalados los hooks).
 - **El bloqueo solo protege en la misma máquina.** Entre máquinas lo que evita pisarse es el turno.
-- **Los scripts no se conectan a la red**, salvo `limpiar.sh --remotas`: haz antes `git fetch`.
+- **`traspaso.sh` no se conecta a la red:** haz antes `git fetch`. `limpiar.sh` tampoco, salvo con
+  `--remotas`, que ya lo hace por su cuenta.
 - Si una sesión se cierra sin liberar, el autor ejecuta `scripts/traspaso.sh liberar <agente>`.
 - Si dos ramas cambian `ESTADO_AGENTES.md`, conserva la versión más reciente. Con conflictos el hook
   de verificación no se ejecuta: lanza `scripts/verificar.sh` antes del `git commit`.

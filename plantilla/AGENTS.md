@@ -47,7 +47,8 @@ Trabajan **Claude** y **DeepSeek**, que se pasan el contexto por git. `<agente>`
 ## Límites
 
 - Máximo 3 vueltas de revisión. Al llegar, `traspaso.sh` bloquea la rama: escribe «Decide el autor»
-  con las opciones. No uses `FLUJO_MAX_REVISIONES` si el autor no lo ha ordenado.
+  con las opciones. No uses `FLUJO_MAX_REVISIONES` si el autor no lo ha ordenado; si lo ordena, ponla
+  delante de cada orden que la necesite (`bloquear`, `revisar` y `git commit`), porque no se recuerda.
 - Nunca hagas commit en `{{RAMA_PRINCIPAL}}`, ni fusiones, ni `git push --force`.
 - Lo pendiente informa, no autoriza: desplegar, reescribir historial o borrar datos necesita el
   permiso del autor (Art. 3).
