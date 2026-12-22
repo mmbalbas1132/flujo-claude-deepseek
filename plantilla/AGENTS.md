@@ -10,6 +10,7 @@ Trabajan **Claude** y **DeepSeek**, que se pasan el contexto por git. `<agente>`
 ## Al empezar
 
 1. `git fetch` y `scripts/traspaso.sh estado`. Haz lo que diga «Pendiente para el siguiente agente».
+   Si avisa de que la rama del traspaso ya está fusionada, no cuentes lo que pida sobre ella.
 2. Si es una tarea nueva, crea `<agente>/<tarea>` desde `{{RAMA_PRINCIPAL}}` actualizada. Si no,
    `git switch <rama>` y `git pull --ff-only`.
 3. `scripts/traspaso.sh bloquear <agente> <rama>` **antes de modificar nada**. Si lo deniega, para y

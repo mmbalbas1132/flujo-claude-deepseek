@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Traspaso de contexto entre los asistentes del proyecto (Art. 5 de CONSTITUTION.md).
-# Kit «flujo Claude–DeepSeek», versión 1.1.0.
+# Kit «flujo Claude–DeepSeek», versión 1.1.1.
 #
 #   scripts/traspaso.sh                              # igual que «estado»
 #   scripts/traspaso.sh estado                       # resumen para quien empieza
@@ -146,11 +146,26 @@ seccion() {
     awk -v t="## $1" '/^## / { dentro = ($0 == t); next } dentro' | sed '/^[[:space:]]*$/d' | limitar 25
 }
 
+# La fusión que llevó un commit a la rama principal: «hash asunto». Nada si aún no está en ella o si
+# se hizo directamente allí.
+fusion_de() {
+    local ref c
+    for ref in "refs/heads/$PRINCIPAL" "refs/remotes/origin/$PRINCIPAL"; do
+        git merge-base --is-ancestor "$1" "$ref" 2>/dev/null || continue
+        while read -r c; do
+            git merge-base --is-ancestor "$1" "$c" || continue
+            if ! git merge-base --is-ancestor "$1" "$c^1"; then git log -1 --format='%h %s' "$c"; fi
+            return 0
+        done < <(git rev-list --first-parent --reverse "$1..$ref")
+        return 0
+    done
+}
+
 # El traspaso más reciente puede estar confirmado en la rama del otro asistente:
 # se busca en todas las ramas locales y en las de origin, no solo en la actual. Las de
 # origin se ven según el último «git fetch»: este script no se conecta a la red.
 traspaso() {
-    local ultimo="" commit ref texto origen
+    local ultimo="" commit ref texto origen fusion=""
     if [[ -n "$(git status --porcelain -- "$FICHERO")" && -f "$FICHERO" ]]; then
         texto="$(< "$FICHERO")"
         origen="esta carpeta, con cambios sin confirmar"
@@ -167,9 +182,14 @@ traspaso() {
         else
             origen="\`${ref#refs/heads/}\`, más reciente que el de la rama actual"
         fi
+        fusion="$(fusion_de "$commit")"
         origen="$origen (commit ${commit:0:7}; completo: git show ${commit:0:7}:$FICHERO)"
     fi
     echo "Origen: $origen"
+    if [[ -n "$fusion" ]]; then
+        echo "OJO: la rama de este traspaso ya está fusionada en $PRINCIPAL ($fusion)."
+        echo "Si abajo se pide revisarla, corregirla o fusionarla, ya está hecho. El resto sigue pendiente."
+    fi
     local nombre
     for nombre in "Última actualización" "Pendiente para el siguiente agente" "Revisión pendiente"; do
         printf '\n### %s\n\n' "$nombre"
