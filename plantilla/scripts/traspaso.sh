@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Traspaso de contexto entre los asistentes del proyecto (Art. 5 de CONSTITUTION.md).
-# Kit «flujo Claude–DeepSeek», versión 1.1.1.
+# Kit «flujo Claude–DeepSeek», versión 1.1.2.
 #
 #   scripts/traspaso.sh                              # igual que «estado»
 #   scripts/traspaso.sh estado                       # resumen para quien empieza
@@ -327,7 +327,7 @@ revisiones() {
 # cambiado desde la última revisión (Art. 6.3).
 revisar() {
     [[ $# == 1 ]] || uso
-    local rama="$1" base desde principal otros diff=.traspaso/revision.diff
+    local rama="$1" base desde principal otros borrados diff=.traspaso/revision.diff
     local fuera=(':(exclude,glob)**/*.lock' ':(exclude,glob)**/package-lock.json' ':(exclude,glob)**/pnpm-lock.yaml'
         ':(exclude)docs/revisiones' ":(exclude)$FICHERO")
     contar_vueltas "$rama"
@@ -356,6 +356,11 @@ revisar() {
     echo "- Diff a leer: $diff ($(wc -l < "$diff") líneas, $(( ($(wc -c < "$diff") + 1023) / 1024 )) KB)"
     otros="$(git -c core.quotepath=false diff --name-only "$desde" "$v_ref" -- '*.lock' '*package-lock.json' '*pnpm-lock.yaml')"
     if [[ -n "$otros" ]]; then echo "- Fuera del diff, por ser ficheros de bloqueo: ${otros//$'\n'/, }"; fi
+    borrados="$(git -c core.quotepath=false diff --no-renames --diff-filter=D --name-only "$desde" "$v_ref" -- docs/revisiones)"
+    if [[ -n "$borrados" ]]; then echo "- Informes borrados, fuera del diff: ${borrados//$'\n'/, }"; fi
+    if [[ ! -s "$diff" ]]; then
+        echo "- OJO: el diff está vacío. Lo que haya cambiado se ve con: git diff ${desde:0:7} $(git rev-parse --short "$v_ref")"
+    fi
     printf '\n## Commits\n\n'
     git log --format='%h %s' "$desde..$v_ref" | limitar 30
     printf '\n## Ficheros\n\n'
