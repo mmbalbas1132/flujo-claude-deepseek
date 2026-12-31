@@ -135,3 +135,7 @@ Es un cambio de principios: revísalo tú antes de fusionar. Después, «limpia�
   existentes; pruebas en navegador cuando cambia una pantalla.
 - **1.0.2:** `traspaso.sh estado` busca el traspaso también en las ramas de `origin`.
 - **1.0.1:** ficheros del IDE y del sistema fuera de git.
+
+## Licencia
+
+[MIT](LICENSE): puedes usarlo, modificarlo y compartirlo si conservas el aviso de autoría.
